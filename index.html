@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>충원요청서 → 채용공고 변환기</title>
+<style>
+  :root{
+    --ink:#10233f;
+    --paper:#f2f6fb;
+    --line:#cdd9ea;
+    --accent:#1d4ed8;
+    --accent-soft:#e3ebfb;
+    --muted:#5b6b85;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:36px 24px 60px;}
+  .masthead{
+    border-bottom:3px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:28px;
+  }
+  .masthead h1{
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:-0.3px;
+    margin:0;
+  }
+  .panel{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+    margin-bottom:22px;
+  }
+  .panel h2{
+    font-size:13px;
+    font-weight:700;
+    color:var(--accent);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin:0 0 12px;
+  }
+  textarea{
+    width:100%;
+    min-height:220px;
+    resize:vertical;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px;
+    font-size:14px;
+    line-height:1.6;
+    font-family:inherit;
+    color:var(--ink);
+    background:#fdfcfa;
+  }
+  textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+  .row{display:flex; gap:10px; align-items:center; margin-top:14px;}
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:7px;
+    transition:transform .08s ease, opacity .15s ease;
+  }
+  button:active{transform:scale(0.98);}
+  .btn-main{
+    background:var(--ink);
+    color:#fff;
+    padding:12px 22px;
+    font-size:14px;
+    font-weight:700;
+  }
+  .btn-main:hover{background:var(--accent);}
+  .hint{font-size:12px; color:var(--muted);}
+  .status{
+    font-size:13px;
+    color:var(--accent);
+    font-weight:600;
+    min-height:18px;
+  }
+  .status.err{color:#a13a2f;}
+
+  .tabs{display:flex; gap:6px; border-bottom:1px solid var(--line); margin-bottom:0;}
+  .tab-btn{
+    background:transparent;
+    padding:10px 18px;
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--muted);
+    border-bottom:3px solid transparent;
+    border-radius:0;
+  }
+  .tab-btn.active{
+    color:var(--ink);
+    border-bottom:3px solid var(--accent);
+  }
+  .tab-body{
+    border:1px solid var(--line);
+    border-top:none;
+    border-radius:0 0 10px 10px;
+    background:var(--white);
+    min-height:300px;
+  }
+  .tab-panel{display:none; padding:22px;}
+  .tab-panel.active{display:block;}
+  .tab-toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .site-pill{
+    font-size:11px;
+    font-weight:700;
+    padding:4px 10px;
+    border-radius:20px;
+    letter-spacing:0.3px;
+  }
+  .pill-saramin{background:#dbe9fb; color:#1d4ed8;}
+  .pill-jobkorea{background:#dceefb; color:#0e6ba8;}
+  .pill-greeting{background:#e0e7ff; color:#3730a3;}
+  .copy-btn{
+    background:var(--ink);
+    color:#fff;
+    font-size:12px;
+    font-weight:700;
+    padding:7px 14px;
+  }
+  .copy-btn:hover{background:var(--accent);}
+  .copy-btn.copied{background:var(--accent);}
+  .output{
+    white-space:pre-wrap;
+    font-size:14px;
+    line-height:1.75;
+    color:var(--ink);
+  }
+  .placeholder{
+    color:var(--muted);
+    font-size:13.5px;
+    line-height:1.8;
+    padding:60px 20px;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>충원요청서 → 채용공고 변환기</h1>
+  </div>
+
+  <div class="panel">
+    <h2>1. 충원요청서 내용</h2>
+    <textarea id="input" placeholder="충원요청서 내용을 그대로 붙여넣어 주세요.
+예)
+부서: 생산기술팀
+직무: 설비엔지니어
+자격요건: 관련 전공, 경력 3년 이상
+우대사항: 관련 자격증 소지자
+근무조건: 정규직, 본사 근무
+채용인원: 1명
+마감일: 채용시 마감"></textarea>
+    <div class="row">
+      <button class="btn-main" id="genBtn">공고 초안 생성</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="hint" style="margin-top:8px;">
+      "부서:", "자격요건:", "우대사항:" 처럼 항목명 뒤에 콜론(:)이나 줄바꿈으로 구분해서 적어주시면 더 정확하게 인식돼요. AI를 사용하지 않고, 입력하신 텍스트를 그대로 재구성합니다.
+    </div>
+  </div>
+
+  <div class="panel" style="padding:0; overflow:hidden;">
+    <div style="padding:22px 22px 0;">
+      <h2 style="margin-bottom:14px;">2. 채널별 공고 초안</h2>
+    </div>
+    <div class="tabs" style="margin:0 22px;">
+      <button class="tab-btn active" data-tab="saramin">사람인</button>
+      <button class="tab-btn" data-tab="jobkorea">잡코리아</button>
+      <button class="tab-btn" data-tab="greeting">그리팅</button>
+    </div>
+    <div class="tab-body" style="margin:0 22px 22px; border-radius:0 0 10px 10px;">
+      <div class="tab-panel active" data-panel="saramin">
+        <div class="placeholder">아직 생성된 공고가 없어요.<br>위에서 충원요청서를 붙여넣고 '공고 초안 생성'을 눌러주세요.</div>
+      </div>
+      <div class="tab-panel" data-panel="jobkorea">
+        <div class="placeholder">아직 생성된 공고가 없어요.<br>위에서 충원요청서를 붙여넣고 '공고 초안 생성'을 눌러주세요.</div>
+      </div>
+      <div class="tab-panel" data-panel="greeting">
+        <div class="placeholder">아직 생성된 공고가 없어요.<br>위에서 충원요청서를 붙여넣고 '공고 초안 생성'을 눌러주세요.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   AI를 사용하지 않는 순수 텍스트 파싱 + 재구성 로직
+   ========================================================= */
+
+const sites = {
+  saramin: {label:"사람인", pillClass:"pill-saramin"},
+  jobkorea: {label:"잡코리아", pillClass:"pill-jobkorea"},
+  greeting: {label:"그리팅", pillClass:"pill-greeting"}
+};
+
+const FIELD_SYNONYMS = {
+  department:   ["부서","소속","팀명","소속팀"],
+  position:     ["직무","포지션","모집부문","채용포지션","채용직무","모집직무"],
+  duties:       ["주요업무","업무내용","담당업무","수행업무"],
+  requirements: ["자격요건","지원자격","필수요건","필수조건"],
+  preferred:    ["우대사항","우대조건","우대요건"],
+  conditions:   ["근무조건","근무형태","근무지","근무시간","고용형태","급여","연봉","복지","보고체계"],
+  headcount:    ["채용인원","모집인원","인원","충원인원"],
+  deadline:     ["마감일","접수기간","전형일정","마감","채용기간"],
+  process:      ["전형절차","채용절차","진행절차","진행단계"]
+};
+
+const FIELD_ORDER = ["department","position","duties","requirements","preferred","conditions","headcount","deadline","process"];
+
+const FIELD_LABEL_KO = {
+  department:"부서", position:"모집부문", duties:"주요업무", requirements:"자격요건",
+  preferred:"우대사항", conditions:"근무조건", headcount:"채용인원", deadline:"마감일", process:"전형절차"
+};
+
+function matchField(line){
+  const trimmed = line.trim();
+  for(const key of FIELD_ORDER){
+    for(const syn of FIELD_SYNONYMS[key]){
+      const pattern = new RegExp(`^[\\[\\(■▶\\-\\s]*${syn}[\\]\\)]?\\s*[:：\\-]?\\s*(.*)$`);
+      const m = trimmed.match(pattern);
+      if(m && trimmed.length < syn.length + 60){
+        return {key, rest: m[1].trim()};
+      }
+    }
+  }
+  return null;
+}
+
+function parseRequest(raw){
+  const lines = raw.split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length>0);
+  const data = {};
+  FIELD_ORDER.forEach(k=>data[k]=[]);
+  const overview = [];
+  let currentKey = null;
+
+  lines.forEach(line=>{
+    const matched = matchField(line);
+    if(matched){
+      currentKey = matched.key;
+      if(matched.rest) data[currentKey].push(matched.rest);
+    } else if(currentKey){
+      data[currentKey].push(line.replace(/^[-•·]\s*/,""));
+    } else {
+      overview.push(line);
+    }
+  });
+
+  return {data, overview};
+}
+
+function bulletList(items, marker){
+  if(!items.length) return null;
+  return items.map(i => `${marker} ${i}`).join("\n");
+}
+
+function renderSaramin(parsed){
+  const {data, overview} = parsed;
+  const lines = [];
+  if(data.position.length) lines.push(`[모집부문] ${data.position.join(" / ")}`);
+  if(data.department.length) lines.push(`[부서] ${data.department.join(" / ")}`);
+  if(data.headcount.length) lines.push(`[채용인원] ${data.headcount.join(" / ")}`);
+  lines.push("");
+  if(overview.length){ lines.push(overview.join("\n")); lines.push(""); }
+
+  const sections = ["duties","requirements","preferred","conditions","process","deadline"];
+  sections.forEach(key=>{
+    if(data[key].length){
+      lines.push(`■ ${FIELD_LABEL_KO[key]}`);
+      lines.push(bulletList(data[key], "-"));
+      lines.push("");
+    }
+  });
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+
+function renderJobkorea(parsed){
+  const {data, overview} = parsed;
+  const lines = [];
+  const positionText = data.position.join(" / ") || "담당 직무";
+  lines.push(`함께 성장할 ${positionText} 인재를 찾고 있습니다.`);
+  lines.push("");
+  if(overview.length){ lines.push(overview.join("\n")); lines.push(""); }
+
+  if(data.position.length) lines.push(`[모집부문] ${data.position.join(" / ")}`);
+  if(data.department.length) lines.push(`[부서] ${data.department.join(" / ")}`);
+  if(data.headcount.length) lines.push(`[채용인원] ${data.headcount.join(" / ")}`);
+  lines.push("");
+
+  const sections = ["duties","requirements","preferred","conditions","process","deadline"];
+  sections.forEach(key=>{
+    if(data[key].length){
+      lines.push(`[${FIELD_LABEL_KO[key]}]`);
+      lines.push(bulletList(data[key], "-"));
+      lines.push("");
+    }
+  });
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+
+function renderGreeting(parsed){
+  const {data, overview} = parsed;
+  const lines = [];
+  const positionText = data.position.join(", ") || "새로운 동료";
+  const deptText = data.department.length ? `${data.department.join(", ")}에서 ` : "";
+
+  lines.push(`${deptText}${positionText}를 찾고 있어요.`);
+  lines.push("");
+  if(overview.length){ lines.push(overview.join("\n")); lines.push(""); }
+  if(data.duties.length){
+    lines.push("이런 일을 함께 하게 돼요");
+    lines.push(bulletList(data.duties, "-"));
+    lines.push("");
+  }
+  if(data.requirements.length){
+    lines.push("이런 분이면 좋겠어요");
+    lines.push(bulletList(data.requirements, "-"));
+    lines.push("");
+  }
+  if(data.preferred.length){
+    lines.push("이런 경험이 있다면 더 좋아요");
+    lines.push(bulletList(data.preferred, "-"));
+    lines.push("");
+  }
+  if(data.conditions.length){
+    lines.push("근무 조건은 이래요");
+    lines.push(bulletList(data.conditions, "-"));
+    lines.push("");
+  }
+  if(data.headcount.length){
+    lines.push(`모집 인원: ${data.headcount.join(" / ")}`);
+  }
+  if(data.process.length){
+    lines.push("");
+    lines.push("전형 절차는 이렇게 진행돼요");
+    lines.push(bulletList(data.process, "-"));
+  }
+  if(data.deadline.length){
+    lines.push("");
+    lines.push(`마감일: ${data.deadline.join(" / ")}`);
+  }
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+
+const renderers = {saramin: renderSaramin, jobkorea: renderJobkorea, greeting: renderGreeting};
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelector(`.tab-panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+  });
+});
+
+function renderResult(panelKey, text){
+  const panel = document.querySelector(`.tab-panel[data-panel="${panelKey}"]`);
+  panel.innerHTML = `
+    <div class="tab-toolbar">
+      <span class="site-pill ${sites[panelKey].pillClass}">${sites[panelKey].label}</span>
+      <button class="copy-btn">복사하기</button>
+    </div>
+    <div class="output"></div>
+  `;
+  panel.querySelector('.output').textContent = text;
+  panel.querySelector('.copy-btn').addEventListener('click', (e)=>{
+    navigator.clipboard.writeText(text).then(()=>{
+      const b = e.target;
+      const old = b.textContent;
+      b.textContent = "복사됨 ✓";
+      b.classList.add('copied');
+      setTimeout(()=>{ b.textContent = old; b.classList.remove('copied'); }, 1500);
+    });
+  });
+}
+
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('input').value.trim();
+  const statusEl = document.getElementById('status');
+
+  if(!input){
+    statusEl.textContent = "충원요청서 내용을 먼저 입력해 주세요.";
+    statusEl.classList.add('err');
+    return;
+  }
+  statusEl.classList.remove('err');
+
+  const parsed = parseRequest(input);
+  Object.keys(renderers).forEach(key=>{
+    const text = renderers[key](parsed);
+    renderResult(key, text || "(인식된 내용이 없어요. 입력 형식을 확인해 주세요.)");
+  });
+
+  statusEl.textContent = "생성 완료. 각 탭에서 확인하고 복사하세요.";
+});
+</script>
+</body>
+</html>
